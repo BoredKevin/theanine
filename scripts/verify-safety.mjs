@@ -3,6 +3,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(process.cwd(), "src");
 const INDEX_HTML = path.resolve(process.cwd(), "index.html");
+const CATALOG_TS = path.resolve(process.cwd(), "src/modules/catalog.ts");
 
 const UNSAFE_PATTERNS = [
   { name: "eval()", regex: /\beval\s*\(/ },
@@ -44,9 +45,16 @@ if (!html.includes("Content-Security-Policy") || !html.includes("script-src 'sel
   failures.push("index.html -> Missing strict Content-Security-Policy (script-src 'self')");
 }
 
+if (fs.existsSync(CATALOG_TS)) {
+  const catalogSrc = fs.readFileSync(CATALOG_TS, "utf8");
+  if (/^\s*import\s+.+\s+from\s+["']\.\//m.test(catalogSrc)) {
+    failures.push("src/modules/catalog.ts -> Eager static import of a module detected (must use dynamic import())");
+  }
+}
+
 if (failures.length > 0) {
   console.error("SAFETY AUDIT FAILED:\n" + failures.map((f) => "  - " + f).join("\n"));
   process.exit(1);
 }
 
-console.log(`SAFETY AUDIT PASSED: Scanned ${files.length} source files + CSP header — 0 vulnerabilities or TV traps found.`);
+console.log(`SAFETY AUDIT PASSED: Scanned ${files.length} source files + CSP header + lazy catalog — 0 vulnerabilities or TV traps found.`);
