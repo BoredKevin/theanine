@@ -36,13 +36,34 @@ export function useFocusable(opts: {
   const onSelectRef = useRef(opts.onSelect);
   onSelectRef.current = opts.onSelect;
 
+  const latestRef = useRef(opts);
+  latestRef.current = opts;
+
   const [focused, setFocused] = useState(() => manager.getActiveId() === opts.id);
 
+  // Register once per stable (manager, id); never unregister on row/col changes
   useEffect(() => {
     const unsub = manager.subscribe(() => {
       setFocused(manager.getActiveId() === opts.id);
     });
+    const cur = latestRef.current;
     const unreg = manager.register({
+      id: cur.id,
+      groupId: cur.groupId,
+      row: cur.row,
+      col: cur.col,
+      disabled: cur.disabled,
+      onSelect: () => onSelectRef.current?.(),
+    });
+    return () => {
+      unreg();
+      unsub();
+    };
+  }, [manager, opts.id]);
+
+  // Update row/col/group/disabled in place so moving a widget keeps focus locked on it
+  useEffect(() => {
+    manager.updateNode({
       id: opts.id,
       groupId: opts.groupId,
       row: opts.row,
@@ -50,10 +71,6 @@ export function useFocusable(opts: {
       disabled: opts.disabled,
       onSelect: () => onSelectRef.current?.(),
     });
-    return () => {
-      unreg();
-      unsub();
-    };
   }, [manager, opts.id, opts.groupId, opts.row, opts.col, opts.disabled]);
 
   return {

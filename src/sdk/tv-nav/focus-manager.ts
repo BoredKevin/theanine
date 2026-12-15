@@ -69,6 +69,18 @@ export class FocusManager {
     };
   }
 
+  /**
+   * Updates a node's row/col/group/disabled in place without unregistering it,
+   * so moving a grabbed widget between zones never drops or steals focus.
+   */
+  updateNode(node: FocusNode): void {
+    if (!this.nodes.has(node.id)) return;
+    this.nodes.set(node.id, node);
+    if (this.activeId === node.id) {
+      this.rowMemory.set(node.row, node.id);
+    }
+  }
+
   focus(id: string): void {
     const target = this.nodes.get(id);
     if (!target || target.disabled || !this.isAllowed(target.groupId)) return;
@@ -132,16 +144,26 @@ export class FocusManager {
     const targetRow = rows[rIdx + (dir === "DOWN" ? 1 : -1)];
     if (targetRow === undefined) return;
 
+    const inTargetRow = eligible.filter((n) => n.row === targetRow);
+    // Pick nearest column first so UP/DOWN stays vertically aligned (never jumps diagonally)
+    inTargetRow.sort((a, b) => Math.abs(a.col - current.col) - Math.abs(b.col - current.col));
+    const nearest = inTargetRow[0];
+
     const memId = this.rowMemory.get(targetRow);
     const memNode = memId ? this.nodes.get(memId) : null;
-    if (memNode && !memNode.disabled && this.isAllowed(memNode.groupId) && memNode.row === targetRow) {
+    if (
+      memNode &&
+      !memNode.disabled &&
+      this.isAllowed(memNode.groupId) &&
+      memNode.row === targetRow &&
+      nearest &&
+      Math.abs(memNode.col - current.col) <= Math.abs(nearest.col - current.col)
+    ) {
       this.focus(memNode.id);
       return;
     }
 
-    const inTargetRow = eligible.filter((n) => n.row === targetRow);
-    inTargetRow.sort((a, b) => Math.abs(a.col - current.col) - Math.abs(b.col - current.col));
-    if (inTargetRow[0]) this.focus(inTargetRow[0].id);
+    if (nearest) this.focus(nearest.id);
   }
 
   private isAllowed(groupId: string): boolean {
