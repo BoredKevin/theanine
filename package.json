@@ -1,0 +1,28 @@
+{
+  "name": "theanine",
+  "version": "0.2.0",
+  "license": "Apache-2.0",
+  "private": false,
+  "type": "module",
+  "browserslist": [
+    "chrome >= 68"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "verify:safety": "node scripts/verify-safety.mjs"
+  },
+  "dependencies": {
+    "preact": "^10.25.4"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.9.3",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.11"
+  }
+}
