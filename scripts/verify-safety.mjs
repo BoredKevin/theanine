@@ -39,7 +39,6 @@ for (const file of files) {
   }
 }
 
-// Verify CSP meta tag exists in index.html
 const html = fs.readFileSync(INDEX_HTML, "utf8");
 if (!html.includes("Content-Security-Policy") || !html.includes("script-src 'self'")) {
   failures.push("index.html -> Missing strict Content-Security-Policy (script-src 'self')");
