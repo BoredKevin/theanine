@@ -1,10 +1,6 @@
-# Theanine — Ultra-Lean Smart TV Dashboard & Lazy Module Runtime
+# Theanine — The cozy dashboard
 
-A bare-essentials, pure client-side Smart TV web frontend built with **Vite + Preact + TypeScript + Tailwind CSS v3.4** (~15–20 KB initial JS) so it boots fast and runs at 60fps on any low-end Smart TV browser (LG webOS 5+, Samsung Tizen 5.5+, Android TV, Fire TV, and desktop).
-
-- **Zero Core Backend:** No Convex, no database, and no auth inside the core shell. Individual modules (such as MediaBox) bring their own backend or account linking only when installed.
-- **Zero-Overhead Lazy Modules:** Modules are code-split ES modules (`() => import(...)`). Uninstalled modules cost **0 KB of RAM** and **0 ms of JS parse time** on that TV.
-- **Cozy Tactile UI (Zero Blur):** Warm top-lit gradients, `1px` warm bevels, and `0px`-blur grounded keycap lips—no `backdrop-filter: blur()`, no `flex gap-*`, no `inset-*`, no `clamp()`.
+Theanine is a lightweight, modular web dashboard. It's designed to run on low-end hardware, such as smart TVs and is completely modular, meaning that you can install, uninstall, or create your own modules! You can choose and pick what modules fit your needs.
 
 ## Quick Start
 
