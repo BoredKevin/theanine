@@ -1,3 +1,11 @@
+import {
+  findFreeSpot,
+  inBounds,
+  type WidgetInstance,
+} from "./grid";
+
+export type { WidgetInstance };
+
 export interface ThemePreset {
   id: "sunset-classic" | "matcha-dusk" | "espresso-hearth" | "midnight-cinema";
   label: string;
@@ -10,22 +18,13 @@ export interface ThemePreset {
   accentBot: string;
 }
 
-export interface ModuleSlot {
-  id: string;
-  moduleId: string | null;
-  label: string;
-}
-
 export interface LayoutPreset {
-  schemaVersion: 1;
+  schemaVersion: 3;
   id: string;
   name: string;
   isBuiltIn?: boolean;
   themeId: ThemePreset["id"];
-  clockFormat: "12h" | "24h";
-  /** Optional single active module owning the middle Home Overlay stage (e.g. MediaBox Lyrics). */
-  activeOverlayModuleId: string | null;
-  slots: ModuleSlot[];
+  widgets: WidgetInstance[];
 }
 
 export const THEMES: ThemePreset[] = [
@@ -76,43 +75,104 @@ export const THEMES: ThemePreset[] = [
 ];
 
 export const SUNSET_CLASSIC: LayoutPreset = {
-  schemaVersion: 1,
+  schemaVersion: 3,
   id: "preset-sunset-classic",
   name: "Sunset Classic",
   isBuiltIn: true,
   themeId: "sunset-classic",
-  clockFormat: "24h",
-  activeOverlayModuleId: null,
-  slots: [
-    { id: "slot-1", moduleId: null, label: "Slot 1" },
-    { id: "slot-2", moduleId: null, label: "Slot 2" },
-    { id: "slot-3", moduleId: null, label: "Slot 3" },
+  widgets: [
+    {
+      id: "w-clock-default",
+      moduleId: "core.clock",
+      col: 2,
+      row: 0,
+      size: "compact",
+    },
   ],
 };
 
-const KEY_PRESETS = "theanine:v1:presets";
-const KEY_ACTIVE = "theanine:v1:activePresetId";
+const KEY_PRESETS_V3 = "theanine:v3:presets";
+const KEY_ACTIVE_V3 = "theanine:v3:activePresetId";
+const KEY_PRESETS_V2 = "theanine:v2:presets";
+const KEY_ACTIVE_V2 = "theanine:v2:activePresetId";
 
 export function getTheme(id: string): ThemePreset {
   return THEMES.find((t) => t.id === id) ?? THEMES[0];
 }
 
+interface LegacyV2Preset {
+  id: string;
+  name: string;
+  isBuiltIn?: boolean;
+  themeId: ThemePreset["id"];
+  widgets?: Array<{ id: string; moduleId: string; zone?: string; size?: string }>;
+}
+
+function migrateV2Preset(legacy: LegacyV2Preset): LayoutPreset {
+  const placed: WidgetInstance[] = [];
+  const old = legacy.widgets || [];
+  for (let i = 0; i < old.length; i++) {
+    const item = old[i];
+    const isClock = item.moduleId === "core.clock";
+    const size = isClock ? "compact" : "standard";
+    const spot = isClock
+      ? { col: 2, row: 0 }
+      : findFreeSpot(placed, size, undefined, true);
+    if (spot) {
+      placed.push({
+        id: item.id,
+        moduleId: item.moduleId,
+        col: spot.col,
+        row: spot.row,
+        size,
+      });
+    }
+  }
+  return {
+    schemaVersion: 3,
+    id: legacy.id,
+    name: legacy.name,
+    isBuiltIn: legacy.isBuiltIn,
+    themeId: legacy.themeId || "sunset-classic",
+    widgets: placed.length > 0 ? placed : SUNSET_CLASSIC.widgets,
+  };
+}
+
 export function loadPresets(): { presets: LayoutPreset[]; active: LayoutPreset } {
   try {
-    const raw = window.localStorage.getItem(KEY_PRESETS);
-    const activeId = window.localStorage.getItem(KEY_ACTIVE) ?? SUNSET_CLASSIC.id;
-    const parsed = raw ? (JSON.parse(raw) as LayoutPreset[]) : [SUNSET_CLASSIC];
-    const valid = Array.isArray(parsed) && parsed.length > 0 ? parsed : [SUNSET_CLASSIC];
-    const normalized = valid.map((p) => ({
-      ...SUNSET_CLASSIC,
-      ...p,
-      activeOverlayModuleId: p.activeOverlayModuleId ?? null,
-    }));
-    const withDefault = normalized.some((p) => p.id === SUNSET_CLASSIC.id)
-      ? normalized
-      : [SUNSET_CLASSIC, ...normalized];
-    const active = withDefault.find((p) => p.id === activeId) ?? SUNSET_CLASSIC;
-    return { presets: withDefault, active };
+    const rawV3 = window.localStorage.getItem(KEY_PRESETS_V3);
+    if (rawV3) {
+      const activeId = window.localStorage.getItem(KEY_ACTIVE_V3) ?? SUNSET_CLASSIC.id;
+      const parsed = JSON.parse(rawV3) as LayoutPreset[];
+      const valid = Array.isArray(parsed) && parsed.length > 0 ? parsed : [SUNSET_CLASSIC];
+      const normalized = valid.map((p) => ({
+        ...SUNSET_CLASSIC,
+        ...p,
+        schemaVersion: 3 as const,
+        widgets: Array.isArray(p.widgets)
+          ? p.widgets.filter((w) => inBounds(w.col, w.row, w.size))
+          : SUNSET_CLASSIC.widgets,
+      }));
+      const withDefault = normalized.some((p) => p.id === SUNSET_CLASSIC.id)
+        ? normalized
+        : [SUNSET_CLASSIC, ...normalized];
+      const active = withDefault.find((p) => p.id === activeId) ?? SUNSET_CLASSIC;
+      return { presets: withDefault, active };
+    }
+
+    const rawV2 = window.localStorage.getItem(KEY_PRESETS_V2);
+    if (rawV2) {
+      const activeId = window.localStorage.getItem(KEY_ACTIVE_V2) ?? SUNSET_CLASSIC.id;
+      const parsed = JSON.parse(rawV2) as LegacyV2Preset[];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const migrated = parsed.map(migrateV2Preset);
+        const active = migrated.find((p) => p.id === activeId) ?? migrated[0];
+        persistPresets(migrated, active.id);
+        return { presets: migrated, active };
+      }
+    }
+
+    return { presets: [SUNSET_CLASSIC], active: SUNSET_CLASSIC };
   } catch {
     return { presets: [SUNSET_CLASSIC], active: SUNSET_CLASSIC };
   }
@@ -120,8 +180,8 @@ export function loadPresets(): { presets: LayoutPreset[]; active: LayoutPreset }
 
 export function persistPresets(presets: LayoutPreset[], activeId: string): void {
   try {
-    window.localStorage.setItem(KEY_PRESETS, JSON.stringify(presets));
-    window.localStorage.setItem(KEY_ACTIVE, activeId);
+    window.localStorage.setItem(KEY_PRESETS_V3, JSON.stringify(presets));
+    window.localStorage.setItem(KEY_ACTIVE_V3, activeId);
   } catch {
     // Ignore storage errors
   }
