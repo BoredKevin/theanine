@@ -13,11 +13,5 @@ export default defineConfig({
     target: "chrome68",
     cssTarget: "chrome68",
     minify: "esbuild",
-    rollupOptions: {
-      output: {
-        // Keep optional modules in separate lazy chunks so uninstalled modules cost 0 KB
-        manualChunks: undefined,
-      },
-    },
   },
 });

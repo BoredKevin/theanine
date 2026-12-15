@@ -194,7 +194,7 @@ function DashboardShell() {
             />
 
             {/* Scrollable bottom module dock: 3 slots per row + DOWN to add more slots */}
-            <div className="max-h-[44vh] overflow-y-auto px-2 pt-2">
+            <div className="-mx-6 max-h-[48vh] overflow-y-auto px-6 py-5">
               <div className="grid grid-cols-3 gap-6">
                 {activePreset.slots.map((slot, idx) => (
                   <ModuleSlotCard

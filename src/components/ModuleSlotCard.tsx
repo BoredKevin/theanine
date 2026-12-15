@@ -86,7 +86,7 @@ export function ModuleSlotCard({
       data-grabbed={grabbed}
       onMouseEnter={focusSelf}
       onClick={handleActivate}
-      className="th-tile relative flex h-40 flex-col items-start justify-between p-5 text-left lg:h-44"
+      className="th-tile relative flex h-40 scroll-mt-6 scroll-mb-6 flex-col items-start justify-between p-5 text-left lg:h-44"
     >
       {loaded && entry && storage ? (
         <ModuleErrorBoundary moduleName={entry.manifest.name}>
