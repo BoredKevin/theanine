@@ -40,7 +40,7 @@ export function DevicePill({
           {device.deviceName}
         </span>
         <span className="block truncate text-xs text-hearth-muted">
-          {presetName} · {device.deviceId.slice(0, 14)}
+          {presetName}
         </span>
       </span>
     </button>

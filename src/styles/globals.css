@@ -32,7 +32,6 @@ body,
   user-select: none;
 }
 
-/* Cozy Tactile Tile — 0px-blur bevels & grounded bottom lip for 60fps on any TV */
 .th-tile {
   background: linear-gradient(180deg, var(--th-surface-top) 0%, var(--th-surface-bot) 100%);
   border: 1px solid var(--th-surface-border);

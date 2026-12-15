@@ -56,11 +56,11 @@ export function EditHud({
   return (
     <div className="mb-4 flex items-center justify-between space-x-4 rounded-2xl border border-white/15 bg-[#1c1118]/90 px-5 py-3">
       <div>
-        <div className="text-sm font-bold text-hearth-focus">Edit Layout Mode</div>
+        <div className="text-sm font-bold text-hearth-focus">Edit Layout</div>
         <div className="text-xs text-hearth-muted">
           {grabbed
-            ? "Slot grabbed — Left/Right to swap, OK to drop, Back to cancel"
-            : "Press OK on any bottom slot to grab it, or Back to exit"}
+            ? "Slot grabbed — Arrows to swap, OK to drop, Back to cancel"
+            : "Press OK on any slot to grab it, or Back to exit"}
         </div>
       </div>
       <div className="flex items-center space-x-2.5">

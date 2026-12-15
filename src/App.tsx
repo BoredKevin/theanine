@@ -1,11 +1,14 @@
 import { useEffect, useState } from "preact/hooks";
+import { AddSlotButton } from "@/components/AddSlotButton";
 import { ClockModule } from "@/components/ClockModule";
 import { DevicePill } from "@/components/DevicePill";
 import { EditHud } from "@/components/EditHud";
+import { HomeOverlayStage } from "@/components/HomeOverlayStage";
 import { ModuleManagerDrawer } from "@/components/ModuleManagerDrawer";
 import { ModuleSlotCard } from "@/components/ModuleSlotCard";
 import { PresetDrawer } from "@/components/PresetDrawer";
 import { RemoteOverlay } from "@/components/RemoteOverlay";
+import { VectorBackdrop } from "@/components/VectorBackdrop";
 import { initModuleCatalog } from "@/modules/catalog";
 import { useTheanineDevice } from "@/sdk/identity/use-device";
 import {
@@ -72,10 +75,11 @@ function DashboardShell() {
     persistPresets(list, nextActive.id);
   };
 
-  const swapGrabbed = (dir: "LEFT" | "RIGHT") => {
+  const swapGrabbed = (dir: "LEFT" | "RIGHT" | "UP" | "DOWN") => {
     if (!grabbedSlotId) return;
     const idx = activePreset.slots.findIndex((s) => s.id === grabbedSlotId);
-    const targetIdx = idx + (dir === "RIGHT" ? 1 : -1);
+    const delta = dir === "RIGHT" ? 1 : dir === "LEFT" ? -1 : dir === "DOWN" ? 3 : -3;
+    const targetIdx = idx + delta;
     if (idx < 0 || targetIdx < 0 || targetIdx >= activePreset.slots.length) return;
     const nextSlots = [...activePreset.slots];
     const tmp = nextSlots[idx];
@@ -113,7 +117,11 @@ function DashboardShell() {
       }
       return false;
     }
-    if (editMode && grabbedSlotId && (action === "LEFT" || action === "RIGHT")) {
+    if (
+      editMode &&
+      grabbedSlotId &&
+      (action === "LEFT" || action === "RIGHT" || action === "UP" || action === "DOWN")
+    ) {
       swapGrabbed(action);
       return true;
     }
@@ -122,6 +130,8 @@ function DashboardShell() {
 
   const theme = getTheme(activePreset.themeId);
   const fullEntry = getCatalogEntry(fullViewId);
+  const totalSlotRows = Math.ceil(activePreset.slots.length / 3);
+  const addSlotRowIndex = 2 + totalSlotRows;
 
   return (
     <main
@@ -133,67 +143,94 @@ function DashboardShell() {
         "--th-surface-bot": theme.surfaceBot,
         "--th-accent-top": theme.accentTop,
         "--th-accent-bot": theme.accentBot,
-        background: `linear-gradient(145deg, ${theme.bgStart} 0%, ${theme.bgMid} 52%, ${theme.bgEnd} 100%)`,
         padding: "4%",
       }}
       className="relative flex h-screen w-screen flex-col justify-between overflow-hidden"
     >
-      {fullViewId && fullViewMod?.FullView && fullEntry ? (
-        <ModuleErrorBoundary moduleName={fullEntry.manifest.name}>
-          <fullViewMod.FullView
-            device={device}
-            storage={createScopedStorage(fullEntry.manifest.id)}
-            goHome={() => setFullViewId(null)}
-          />
-        </ModuleErrorBoundary>
-      ) : (
-        <>
-          <div>
-            <EditHud
-              active={editMode}
-              grabbed={grabbedSlotId !== null}
-              onCycleTheme={() => {
-                const idx = THEMES.findIndex((t) => t.id === activePreset.themeId);
-                const next = THEMES[(idx + 1) % THEMES.length];
-                commitPreset({ ...activePreset, themeId: next.id });
-                showToast(`Theme: ${next.label}`);
-              }}
-              onOpenPresets={() => setPresetDrawerOpen(true)}
-              onDone={() => {
-                setEditMode(false);
-                setGrabbedSlotId(null);
-              }}
+      <VectorBackdrop themeId={theme.id} />
+
+      <div className="relative z-10 flex h-full w-full flex-col justify-between">
+        {fullViewId && fullViewMod?.FullView && fullEntry ? (
+          <ModuleErrorBoundary moduleName={fullEntry.manifest.name}>
+            <fullViewMod.FullView
+              device={device}
+              storage={createScopedStorage(fullEntry.manifest.id)}
+              goHome={() => setFullViewId(null)}
+            />
+          </ModuleErrorBoundary>
+        ) : (
+          <>
+            <div>
+              <EditHud
+                active={editMode}
+                grabbed={grabbedSlotId !== null}
+                onCycleTheme={() => {
+                  const idx = THEMES.findIndex((t) => t.id === activePreset.themeId);
+                  const next = THEMES[(idx + 1) % THEMES.length];
+                  commitPreset({ ...activePreset, themeId: next.id });
+                  showToast(`Theme: ${next.label}`);
+                }}
+                onOpenPresets={() => setPresetDrawerOpen(true)}
+                onDone={() => {
+                  setEditMode(false);
+                  setGrabbedSlotId(null);
+                }}
+              />
+
+              <div className="flex items-start justify-between">
+                <DevicePill
+                  device={device}
+                  presetName={activePreset.name}
+                  onOpenPresets={() => setPresetDrawerOpen(true)}
+                />
+                <ClockModule format={activePreset.clockFormat} />
+              </div>
+            </div>
+
+            {/* Open middle stage for Home Overlay (e.g. synced lyrics or lightweight canvas) */}
+            <HomeOverlayStage
+              moduleId={activePreset.activeOverlayModuleId}
+              device={device}
             />
 
-            <div className="flex items-start justify-between">
-              <DevicePill
-                device={device}
-                presetName={activePreset.name}
-                onOpenPresets={() => setPresetDrawerOpen(true)}
-              />
-              <ClockModule format={activePreset.clockFormat} />
-            </div>
-          </div>
+            {/* Scrollable bottom module dock: 3 slots per row + DOWN to add more slots */}
+            <div className="max-h-[44vh] overflow-y-auto px-2 pt-2">
+              <div className="grid grid-cols-3 gap-6">
+                {activePreset.slots.map((slot, idx) => (
+                  <ModuleSlotCard
+                    key={slot.id}
+                    slot={slot}
+                    rowIndex={2 + Math.floor(idx / 3)}
+                    colIndex={idx % 3}
+                    device={device}
+                    editMode={editMode}
+                    grabbed={editMode && grabbedSlotId === slot.id}
+                    onSelectEmpty={() => setPickerSlotId(slot.id)}
+                    onOpenFullView={(id) => setFullViewId(id)}
+                    onToggleGrab={() =>
+                      setGrabbedSlotId((cur) => (cur === slot.id ? null : slot.id))
+                    }
+                  />
+                ))}
+              </div>
 
-          <div className="grid grid-cols-3 gap-6">
-            {activePreset.slots.map((slot, idx) => (
-              <ModuleSlotCard
-                key={slot.id}
-                slot={slot}
-                colIndex={idx}
-                device={device}
-                editMode={editMode}
-                grabbed={editMode && grabbedSlotId === slot.id}
-                onSelectEmpty={() => setPickerSlotId(slot.id)}
-                onOpenFullView={(id) => setFullViewId(id)}
-                onToggleGrab={() =>
-                  setGrabbedSlotId((cur) => (cur === slot.id ? null : slot.id))
-                }
+              <AddSlotButton
+                rowIndex={addSlotRowIndex}
+                onAddSlot={() => {
+                  const num = activePreset.slots.length + 1;
+                  const newId = `slot-${Date.now()}`;
+                  const nextSlots = [
+                    ...activePreset.slots,
+                    { id: newId, moduleId: null, label: `Slot ${num}` },
+                  ];
+                  commitPreset({ ...activePreset, slots: nextSlots });
+                  setPickerSlotId(newId);
+                }}
               />
-            ))}
-          </div>
-        </>
-      )}
+            </div>
+          </>
+        )}
+      </div>
 
       <PresetDrawer
         open={presetDrawerOpen}
@@ -242,13 +279,25 @@ function DashboardShell() {
 
       <ModuleManagerDrawer
         slotId={pickerSlotId}
+        canRemoveSlot={activePreset.slots.length > 3}
         installedIds={installedIds}
+        activeOverlayModuleId={activePreset.activeOverlayModuleId}
         onToggleInstall={(id, on) => setInstalledIds(setModuleInstalled(id, on))}
         onAssignToSlot={(slotId, moduleId) => {
           const nextSlots = activePreset.slots.map((s) =>
             s.id === slotId ? { ...s, moduleId } : s
           );
           commitPreset({ ...activePreset, slots: nextSlots });
+        }}
+        onSetHomeOverlay={(moduleId) => {
+          commitPreset({ ...activePreset, activeOverlayModuleId: moduleId });
+          showToast(moduleId ? "Home Overlay updated" : "Home Overlay cleared");
+        }}
+        onRemoveSlot={(slotId) => {
+          if (activePreset.slots.length <= 3) return;
+          const nextSlots = activePreset.slots.filter((s) => s.id !== slotId);
+          commitPreset({ ...activePreset, slots: nextSlots });
+          showToast("Extra slot removed");
         }}
         onClose={() => setPickerSlotId(null)}
       />

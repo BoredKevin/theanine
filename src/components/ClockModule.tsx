@@ -1,9 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
 
-/**
- * Ticks strictly once per minute (aligned to the next minute boundary)
- * instead of every second, minimizing CPU wakeups on idle Smart TVs.
- */
 export function ClockModule({ format }: { format: "12h" | "24h" }) {
   const [now, setNow] = useState(() => new Date());
 
@@ -39,7 +35,7 @@ export function ClockModule({ format }: { format: "12h" | "24h" }) {
         className="text-6xl font-extrabold leading-none tracking-tight text-hearth-text lg:text-8xl"
         style={{
           fontVariantNumeric: "tabular-nums",
-          textShadow: "0 3px 0 rgba(12, 6, 8, 0.35)",
+          textShadow: "0 3px 0 rgba(12, 6, 8, 0.45)",
         }}
       >
         {timeStr}

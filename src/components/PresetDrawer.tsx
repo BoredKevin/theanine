@@ -59,7 +59,7 @@ export function PresetDrawer({
             id="preset-edit"
             groupId="preset-drawer"
             row={100}
-            title="Edit Layout Mode"
+            title="Edit Layout"
             primary
             onSelect={() => {
               onClose();
@@ -86,7 +86,7 @@ export function PresetDrawer({
             id="preset-reset"
             groupId="preset-drawer"
             row={103}
-            title="Reset Sunset Classic"
+            title="Reset to Default"
             onSelect={onResetDefault}
           />
         </div>

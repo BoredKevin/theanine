@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { DeviceIdentity } from "@/sdk/identity/device-id";
 import type { ModuleSlot } from "@/sdk/layout/presets";
 import { ModuleErrorBoundary } from "@/sdk/modules/error-boundary";
@@ -9,6 +9,7 @@ import { useFocusable } from "@/sdk/tv-nav/hooks";
 
 export function ModuleSlotCard({
   slot,
+  rowIndex,
   colIndex,
   device,
   editMode,
@@ -18,6 +19,7 @@ export function ModuleSlotCard({
   onToggleGrab,
 }: {
   slot: ModuleSlot;
+  rowIndex: number;
   colIndex: number;
   device: DeviceIdentity;
   editMode: boolean;
@@ -28,6 +30,7 @@ export function ModuleSlotCard({
 }) {
   const entry = getCatalogEntry(slot.moduleId);
   const [loaded, setLoaded] = useState<LoadedTheanineModule | null>(null);
+  const btnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -64,19 +67,26 @@ export function ModuleSlotCard({
   const { focused, focusSelf } = useFocusable({
     id: slot.id,
     groupId: "home",
-    row: 2,
+    row: rowIndex,
     col: colIndex,
     onSelect: handleActivate,
   });
 
+  useEffect(() => {
+    if (focused && btnRef.current) {
+      btnRef.current.scrollIntoView({ block: "nearest" });
+    }
+  }, [focused]);
+
   return (
     <button
+      ref={btnRef}
       type="button"
       data-focused={focused}
       data-grabbed={grabbed}
       onMouseEnter={focusSelf}
       onClick={handleActivate}
-      className="th-tile relative flex h-44 flex-col items-start justify-between p-6 text-left lg:h-52"
+      className="th-tile relative flex h-40 flex-col items-start justify-between p-5 text-left lg:h-44"
     >
       {loaded && entry && storage ? (
         <ModuleErrorBoundary moduleName={entry.manifest.name}>
@@ -92,7 +102,7 @@ export function ModuleSlotCard({
       ) : (
         <>
           <span
-            className="flex h-12 w-12 items-center justify-center rounded-2xl text-2xl font-bold text-[#24130d]"
+            className="flex h-11 w-11 items-center justify-center rounded-2xl text-2xl font-bold text-[#24130d]"
             style={{
               background:
                 "linear-gradient(180deg, var(--th-accent-top) 0%, var(--th-accent-bot) 100%)",
@@ -101,15 +111,15 @@ export function ModuleSlotCard({
             +
           </span>
           <div>
-            <div className="text-xl font-bold text-hearth-text">
+            <div className="text-lg font-bold text-hearth-text">
               {entry ? entry.manifest.name : slot.label}
             </div>
-            <div className="mt-1 text-sm text-hearth-muted">
+            <div className="mt-0.5 text-xs text-hearth-muted">
               {grabbed
-                ? "Left/Right to swap · OK to drop"
+                ? "Arrows to swap · OK to drop"
                 : editMode
                   ? "Press OK to grab"
-                  : "Press OK to install or add module"}
+                  : "Press OK to add module"}
             </div>
           </div>
         </>
