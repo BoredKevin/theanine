@@ -1,6 +1,6 @@
 # Theanine — The cozy dashboard
 
-Theanine is a lightweight, modular web dashboard. It's designed to run on low-end hardware, such as smart TVs and is completely modular, meaning that you can install, uninstall, or create your own modules! You can choose and pick what modules fit your needs.
+Theanine is a lightweight, modular web dashboard. It's designed to run on low-end hardware, such as smart TVs and is completely modular, meaning that you can install, uninstall, or create your own modules! You can choose and pick which modules fit your needs.
 
 ## Quick Start
 
