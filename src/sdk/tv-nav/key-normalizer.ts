@@ -12,8 +12,8 @@ export function normalizeKeyEvent(e: KeyboardEvent): SemanticAction | null {
 
   if (key === "ArrowUp" || code === 38) return "UP";
   if (key === "ArrowDown" || code === 40) return "DOWN";
-  if (key === "ArrowLeft" || code === 37) return "LEFT";
-  if (key === "ArrowRight" || code === 39) return "RIGHT";
+  if (!isTyping && (key === "ArrowLeft" || code === 37)) return "LEFT";
+  if (!isTyping && (key === "ArrowRight" || code === 39)) return "RIGHT";
 
   if (key === "Enter" || code === 13 || code === 23) return "SELECT";
   if (!isTyping && key === " ") return "SELECT";
