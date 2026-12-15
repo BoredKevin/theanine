@@ -28,12 +28,13 @@ import {
 } from "@/sdk/modules/registry";
 import type { LoadedTheanineModule } from "@/sdk/modules/types";
 import { createScopedStorage } from "@/sdk/storage/scoped-storage";
-import { TvNavProvider, useTvAction } from "@/sdk/tv-nav/hooks";
+import { TvNavProvider, useFocusManager, useTvAction } from "@/sdk/tv-nav/hooks";
 
 initModuleCatalog();
 
 function DashboardShell() {
   const device = useTheanineDevice();
+  const focusManager = useFocusManager();
   const initial = loadPresets();
 
   const [presets, setPresets] = useState<LayoutPreset[]>(initial.presets);
@@ -93,6 +94,14 @@ function DashboardShell() {
       setEditMode((v) => !v);
       setGrabbedSlotId(null);
       return true;
+    }
+    if (action === "MENU" && !presetDrawerOpen && !pickerSlotId && !fullViewId) {
+      const activeFocus = focusManager.getActiveId();
+      const matchedSlot = activePreset.slots.find((s) => s.id === activeFocus);
+      if (matchedSlot) {
+        setPickerSlotId(matchedSlot.id);
+        return true;
+      }
     }
     if (action === "BACK") {
       if (pickerSlotId) {
@@ -187,7 +196,7 @@ function DashboardShell() {
               </div>
             </div>
 
-            {/* Open middle stage for Home Overlay (e.g. synced lyrics or lightweight canvas) */}
+            {/* Open middle stage for Home Overlay (e.g. synced lyrics or ambient weather) */}
             <HomeOverlayStage
               moduleId={activePreset.activeOverlayModuleId}
               device={device}
@@ -282,7 +291,25 @@ function DashboardShell() {
         canRemoveSlot={activePreset.slots.length > 3}
         installedIds={installedIds}
         activeOverlayModuleId={activePreset.activeOverlayModuleId}
-        onToggleInstall={(id, on) => setInstalledIds(setModuleInstalled(id, on))}
+        onToggleInstall={(id, on) => {
+          setInstalledIds(setModuleInstalled(id, on));
+          if (!on) {
+            const cleanedSlots = activePreset.slots.map((s) =>
+              s.moduleId === id ? { ...s, moduleId: null } : s
+            );
+            const cleanedOverlay =
+              activePreset.activeOverlayModuleId === id
+                ? null
+                : activePreset.activeOverlayModuleId;
+            commitPreset({
+              ...activePreset,
+              slots: cleanedSlots,
+              activeOverlayModuleId: cleanedOverlay,
+            });
+            if (fullViewId === id) setFullViewId(null);
+            showToast("Module uninstalled");
+          }
+        }}
         onAssignToSlot={(slotId, moduleId) => {
           const nextSlots = activePreset.slots.map((s) =>
             s.id === slotId ? { ...s, moduleId } : s

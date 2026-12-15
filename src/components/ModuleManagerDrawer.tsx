@@ -35,7 +35,7 @@ export function ModuleManagerDrawer({
         <div>
           <h2 className="text-2xl font-extrabold text-hearth-text">Modules</h2>
           <p className="text-sm text-hearth-muted">
-            Install only the modules you need.
+            Install only the modules you need. Modules load dynamically on demand.
           </p>
         </div>
 
@@ -50,16 +50,17 @@ export function ModuleManagerDrawer({
             </p>
           </div>
         ) : (
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {catalog.map((entry, idx) => {
               const isInstalled = installedIds.includes(entry.manifest.id);
               const isOverlay = activeOverlayModuleId === entry.manifest.id;
+              const baseRow = idx * 3;
               return (
                 <div key={entry.manifest.id} className="space-y-1.5">
                   <DrawerButton
                     id={`mod-opt-${entry.manifest.id}`}
                     groupId="module-drawer"
-                    row={idx * 2}
+                    row={baseRow}
                     title={entry.manifest.name}
                     subtitle={`${entry.manifest.description} · perms: ${entry.manifest.permissions.join(", ") || "none"}`}
                     badge={isInstalled ? "Assign" : "Install"}
@@ -73,7 +74,7 @@ export function ModuleManagerDrawer({
                     <DrawerButton
                       id={`mod-ovl-${entry.manifest.id}`}
                       groupId="module-drawer"
-                      row={idx * 2 + 1}
+                      row={baseRow + 1}
                       title={
                         isOverlay
                           ? `Disable ${entry.manifest.name} Home Overlay`
@@ -83,6 +84,20 @@ export function ModuleManagerDrawer({
                       onSelect={() => {
                         if (!isInstalled) onToggleInstall(entry.manifest.id, true);
                         onSetHomeOverlay(isOverlay ? null : entry.manifest.id);
+                        onClose();
+                      }}
+                    />
+                  )}
+                  {isInstalled && (
+                    <DrawerButton
+                      id={`mod-uninst-${entry.manifest.id}`}
+                      groupId="module-drawer"
+                      row={baseRow + 2}
+                      title={`Uninstall ${entry.manifest.name}`}
+                      subtitle="Removes from slots & overlay"
+                      badge="Remove"
+                      onSelect={() => {
+                        onToggleInstall(entry.manifest.id, false);
                         onClose();
                       }}
                     />
