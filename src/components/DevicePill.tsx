@@ -24,10 +24,10 @@ export function DevicePill({
       data-focused={focused}
       onMouseEnter={focusSelf}
       onClick={onOpenPresets}
-      className="th-pill flex items-center space-x-3.5 px-4 py-2.5 text-left"
+      className="th-pill flex shrink-0 items-center space-x-3 px-3.5 py-2 text-left"
     >
       <span
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-extrabold text-[#24130d]"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-[#24130d]"
         style={{
           background:
             "linear-gradient(180deg, var(--th-accent-top) 0%, var(--th-accent-bot) 100%)",
@@ -36,7 +36,7 @@ export function DevicePill({
         TV
       </span>
       <span className="min-w-0">
-        <span className="block truncate text-base font-bold leading-tight text-hearth-text">
+        <span className="block truncate text-sm font-bold leading-tight text-hearth-text">
           {device.deviceName}
         </span>
         <span className="block truncate text-xs text-hearth-muted">

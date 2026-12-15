@@ -1,22 +1,32 @@
+import type { ComponentChildren } from "preact";
 import { useFocusable } from "@/sdk/tv-nav/hooks";
+import {
+  IconCheck,
+  IconLayers,
+  IconMove,
+  IconPalette,
+  IconPlus,
+} from "./Icons";
 
-function HudBtn({
+function HudIconBtn({
   id,
   col,
   label,
   primary,
   onSelect,
+  children,
 }: {
   id: string;
   col: number;
   label: string;
   primary?: boolean;
   onSelect: () => void;
+  children: ComponentChildren;
 }) {
   const { focused, focusSelf } = useFocusable({
     id,
     groupId: "home",
-    row: 1,
+    row: 0,
     col,
     onSelect,
   });
@@ -24,29 +34,35 @@ function HudBtn({
   return (
     <button
       type="button"
+      aria-label={label}
+      title={label}
       data-focused={focused}
       onMouseEnter={focusSelf}
       onClick={onSelect}
       className={
         primary
-          ? "th-btn-primary px-4 py-2 text-sm"
-          : "th-pill px-4 py-2 text-sm font-semibold text-hearth-text"
+          ? "th-btn-primary flex h-10 w-10 items-center justify-center p-0"
+          : "th-pill flex h-10 w-10 items-center justify-center p-0 text-hearth-text"
       }
     >
-      {label}
+      {children}
     </button>
   );
 }
 
 export function EditHud({
   active,
-  grabbed,
+  moving,
+  movingMeta,
+  onAddWidget,
   onCycleTheme,
   onOpenPresets,
   onDone,
 }: {
   active: boolean;
-  grabbed: boolean;
+  moving: boolean;
+  movingMeta: string | null;
+  onAddWidget: () => void;
   onCycleTheme: () => void;
   onOpenPresets: () => void;
   onDone: () => void;
@@ -54,20 +70,30 @@ export function EditHud({
   if (!active) return null;
 
   return (
-    <div className="mb-4 flex items-center justify-between space-x-4 rounded-2xl border border-white/15 bg-[#1c1118]/90 px-5 py-3">
-      <div>
-        <div className="text-sm font-bold text-hearth-focus">Edit Layout</div>
-        <div className="text-xs text-hearth-muted">
-          {grabbed
-            ? "Slot grabbed — Arrows to swap, OK to drop, Back to cancel"
-            : "Press OK on any slot to grab it, or Back to exit"}
-        </div>
+    <div className="flex shrink-0 items-center space-x-2">
+      <div className="flex h-10 items-center space-x-2 rounded-full border border-white/15 bg-[#1c1118]/92 px-3.5 text-xs font-extrabold text-hearth-focus">
+        {moving ? (
+          <>
+            <IconMove className="h-4 w-4 shrink-0" />
+            <span>{movingMeta ?? "Move"}</span>
+          </>
+        ) : (
+          <span className="tracking-wider text-hearth-muted">3×6</span>
+        )}
       </div>
-      <div className="flex items-center space-x-2.5">
-        <HudBtn id="hud-theme" col={0} label="Theme" onSelect={onCycleTheme} />
-        <HudBtn id="hud-presets" col={1} label="Presets" onSelect={onOpenPresets} />
-        <HudBtn id="hud-done" col={2} label="Done" primary onSelect={onDone} />
-      </div>
+
+      <HudIconBtn id="hud-add" col={1} label="Add Widget" onSelect={onAddWidget}>
+        <IconPlus className="h-4 w-4" />
+      </HudIconBtn>
+      <HudIconBtn id="hud-theme" col={2} label="Cycle Theme" onSelect={onCycleTheme}>
+        <IconPalette className="h-4 w-4" />
+      </HudIconBtn>
+      <HudIconBtn id="hud-presets" col={3} label="Layout Presets" onSelect={onOpenPresets}>
+        <IconLayers className="h-4 w-4" />
+      </HudIconBtn>
+      <HudIconBtn id="hud-done" col={4} label="Done" primary onSelect={onDone}>
+        <IconCheck className="h-4 w-4" />
+      </HudIconBtn>
     </div>
   );
 }
