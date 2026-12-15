@@ -9,10 +9,6 @@ interface State {
   hasError: boolean;
 }
 
-/**
- * Isolates runtime crashes inside any module so a broken tile never
- * white-screens the rest of the TV dashboard.
- */
 export class ModuleErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false };
 

@@ -129,9 +129,6 @@ export function persistDeviceIdentity(id: DeviceIdentity): void {
   writeIdb(id);
 }
 
-/**
- * 3-Tier Deterministic deviceId Resolver (privacy-safe: raw hardware IDs are always SHA-256 hashed).
- */
 export async function resolveDeviceIdentity(): Promise<DeviceIdentity> {
   const tizenDuid = tryTizenDuid();
   if (tizenDuid) {

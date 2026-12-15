@@ -1,5 +1,5 @@
 export interface ThemePreset {
-  id: string;
+  id: "sunset-classic" | "matcha-dusk" | "espresso-hearth" | "midnight-cinema";
   label: string;
   bgStart: string;
   bgMid: string;
@@ -21,18 +21,20 @@ export interface LayoutPreset {
   id: string;
   name: string;
   isBuiltIn?: boolean;
-  themeId: string;
+  themeId: ThemePreset["id"];
   clockFormat: "12h" | "24h";
+  /** Optional single active module owning the middle Home Overlay stage (e.g. MediaBox Lyrics). */
+  activeOverlayModuleId: string | null;
   slots: ModuleSlot[];
 }
 
 export const THEMES: ThemePreset[] = [
   {
     id: "sunset-classic",
-    label: "Sunset Classic",
+    label: "Sunset Lake",
     bgStart: "#1c1118",
-    bgMid: "#3a1d28",
-    bgEnd: "#7a3726",
+    bgMid: "#47212d",
+    bgEnd: "#99452c",
     surfaceTop: "#3a272c",
     surfaceBot: "#291b1f",
     accentTop: "#f6b26b",
@@ -40,10 +42,10 @@ export const THEMES: ThemePreset[] = [
   },
   {
     id: "matcha-dusk",
-    label: "Matcha Dusk",
-    bgStart: "#121a16",
-    bgMid: "#1e2e26",
-    bgEnd: "#385140",
+    label: "Matcha Cup",
+    bgStart: "#101914",
+    bgMid: "#1d2f25",
+    bgEnd: "#3b5945",
     surfaceTop: "#273830",
     surfaceBot: "#1b2822",
     accentTop: "#b8d8a8",
@@ -51,10 +53,10 @@ export const THEMES: ThemePreset[] = [
   },
   {
     id: "espresso-hearth",
-    label: "Espresso Hearth",
-    bgStart: "#18120f",
-    bgMid: "#2b1f1a",
-    bgEnd: "#4c3528",
+    label: "Espresso Cup",
+    bgStart: "#16100d",
+    bgMid: "#2c1e18",
+    bgEnd: "#543829",
     surfaceTop: "#342721",
     surfaceBot: "#241b17",
     accentTop: "#e6b88a",
@@ -62,10 +64,10 @@ export const THEMES: ThemePreset[] = [
   },
   {
     id: "midnight-cinema",
-    label: "Midnight Cinema",
-    bgStart: "#111218",
-    bgMid: "#1a1d2b",
-    bgEnd: "#282c42",
+    label: "Midnight Sky",
+    bgStart: "#0f1119",
+    bgMid: "#191d2e",
+    bgEnd: "#2a304a",
     surfaceTop: "#252838",
     surfaceBot: "#1a1c28",
     accentTop: "#9ab4f8",
@@ -80,6 +82,7 @@ export const SUNSET_CLASSIC: LayoutPreset = {
   isBuiltIn: true,
   themeId: "sunset-classic",
   clockFormat: "24h",
+  activeOverlayModuleId: null,
   slots: [
     { id: "slot-1", moduleId: null, label: "Slot 1" },
     { id: "slot-2", moduleId: null, label: "Slot 2" },
@@ -100,9 +103,14 @@ export function loadPresets(): { presets: LayoutPreset[]; active: LayoutPreset }
     const activeId = window.localStorage.getItem(KEY_ACTIVE) ?? SUNSET_CLASSIC.id;
     const parsed = raw ? (JSON.parse(raw) as LayoutPreset[]) : [SUNSET_CLASSIC];
     const valid = Array.isArray(parsed) && parsed.length > 0 ? parsed : [SUNSET_CLASSIC];
-    const withDefault = valid.some((p) => p.id === SUNSET_CLASSIC.id)
-      ? valid
-      : [SUNSET_CLASSIC, ...valid];
+    const normalized = valid.map((p) => ({
+      ...SUNSET_CLASSIC,
+      ...p,
+      activeOverlayModuleId: p.activeOverlayModuleId ?? null,
+    }));
+    const withDefault = normalized.some((p) => p.id === SUNSET_CLASSIC.id)
+      ? normalized
+      : [SUNSET_CLASSIC, ...normalized];
     const active = withDefault.find((p) => p.id === activeId) ?? SUNSET_CLASSIC;
     return { presets: withDefault, active };
   } catch {

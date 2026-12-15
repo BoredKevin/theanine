@@ -7,11 +7,6 @@ type Listener = () => void;
 
 const REPEAT_THROTTLE_MS = 100;
 
-/**
- * Zero-DOM-Read Focus Manager.
- * Uses explicit logical (row, col) coordinates instead of getBoundingClientRect()
- * so D-pad moves execute in O(n) pure arithmetic with zero layout thrashing.
- */
 export class FocusManager {
   readonly platform: TvPlatform;
   private nodes = new Map<string, FocusNode>();
@@ -137,7 +132,6 @@ export class FocusManager {
     const targetRow = rows[rIdx + (dir === "DOWN" ? 1 : -1)];
     if (targetRow === undefined) return;
 
-    // Restore focus memory for the target row if available
     const memId = this.rowMemory.get(targetRow);
     const memNode = memId ? this.nodes.get(memId) : null;
     if (memNode && !memNode.disabled && this.isAllowed(memNode.groupId) && memNode.row === targetRow) {

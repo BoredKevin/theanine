@@ -1,4 +1,4 @@
-const MAX_MODULE_BYTES = 256 * 1024; // 256 KB cap per module
+const MAX_MODULE_BYTES = 256 * 1024;
 const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 export interface ScopedStorage {
@@ -8,11 +8,6 @@ export interface ScopedStorage {
   clearAll(): void;
 }
 
-/**
- * Gives each module an isolated, quota-enforced localStorage namespace
- * (`theanine:mod:<moduleId>:<key>`) so modules cannot overwrite core presets
- * or another module's data through the SDK.
- */
 export function createScopedStorage(moduleId: string): ScopedStorage {
   const prefix = `theanine:mod:${moduleId}:`;
 
@@ -32,7 +27,6 @@ export function createScopedStorage(moduleId: string): ScopedStorage {
         return fallback;
       }
     },
-
     set<T>(key: string, value: T): boolean {
       try {
         const encoded = JSON.stringify(value);
@@ -43,7 +37,6 @@ export function createScopedStorage(moduleId: string): ScopedStorage {
         return false;
       }
     },
-
     remove(key: string): void {
       try {
         window.localStorage.removeItem(safeKey(key));
@@ -51,7 +44,6 @@ export function createScopedStorage(moduleId: string): ScopedStorage {
         // Ignore
       }
     },
-
     clearAll(): void {
       try {
         const toRemove: string[] = [];
