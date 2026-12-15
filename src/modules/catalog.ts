@@ -8,12 +8,36 @@ import { registerLazyModule } from "@/sdk/modules/registry";
 export function initModuleCatalog(): void {
   registerLazyModule({
     manifest: {
+      id: "core.clock",
+      name: "Clock",
+      version: "1.1.0",
+      description: "Digital ambient clock with 12h/24h format & date",
+      permissions: ["storage"],
+      supportedSizes: ["compact", "compact-wide", "standard", "tall", "hero"],
+      defaultSize: "compact",
+      frameless: true,
+    },
+    loader: () => import("./clock/index"),
+  });
+
+  registerLazyModule({
+    manifest: {
       id: "id.bmkg.weather",
       name: "BMKG Weather",
-      version: "1.0.0",
-      description: "Prakiraan cuaca 3 hari & peringatan dini cuaca BMKG",
+      version: "1.2.0",
+      description: "Prakiraan cuaca 3 hari, grafik suhu & peringatan dini BMKG",
       permissions: ["network", "storage"],
-      hasHomeOverlay: true,
+      supportedSizes: [
+        "compact",
+        "compact-wide",
+        "compact-full",
+        "standard",
+        "wide",
+        "full",
+        "tall",
+        "hero",
+      ],
+      defaultSize: "standard",
     },
     loader: () => import("./bmkg-weather/index"),
   });
